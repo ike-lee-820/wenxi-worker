@@ -1,5 +1,5 @@
-// 通用工具：编码、SSRF 校验、请求/响应头清洗、HTML 页面
-export const VERSION = '1.0.0';
+// 通用工具：编码、SSRF 校验、请求/响应头清洗、账号凭据注入、HIG 错误页
+export const VERSION = '2.0.0';
 
 export function b64urlEncode(str) {
   const bytes = new TextEncoder().encode(str);
@@ -7,23 +7,28 @@ export function b64urlEncode(str) {
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-
 export function b64urlDecode(s) {
   const pad = s.length % 4 === 0 ? '' : '='.repeat(4 - (s.length % 4));
   const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + pad);
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
-
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
-
 export function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data, null, 2), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra },
+    status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra },
   });
+}
+
+// D1 中解密出的网盘登录信息 -> 请求头。绝不回显到响应里。
+export function credsToHeaders(account) {
+  const c = account?.credentials || {};
+  const h = {};
+  if (c.cookie) h.cookie = c.cookie;
+  if (c.token) h.authorization = /^(Bearer|token)\s/i.test(c.token) ? c.token : 'Bearer ' + c.token;
+  if (c.headers && typeof c.headers === 'object') Object.assign(h, c.headers);
+  return h;
 }
 
 const HOP = new Set([
@@ -34,10 +39,9 @@ const HOP = new Set([
 ]);
 const REQ_ALLOW = new Set([
   'user-agent', 'referer', 'cookie', 'authorization', 'range', 'accept',
-  'accept-language', 'accept-encoding', 'if-range', 'if-none-match',
-  'if-modified-since',
+  'accept-language', 'accept-encoding', 'if-range', 'if-none-match', 'if-modified-since',
 ]);
-const UA = 'Mozilla/5.0 (compatible; WenxiWorker/1.0; +https://github.com/z7786/wenxi)';
+const UA = 'Mozilla/5.0 (compatible; WenxiWorker/2.0; +https://github.com/z7786/wenxi)';
 
 export function cleanUpstreamHeaders(providerHeaders = {}, incoming = {}) {
   const out = new Headers();
@@ -56,7 +60,6 @@ export function cleanUpstreamHeaders(providerHeaders = {}, incoming = {}) {
 function asciiName(s) {
   return String(s).replace(/[\r\n"\\]/g, '_').replace(/[^\x20-\x7e]/g, '_').slice(0, 120) || 'file';
 }
-
 export function downstreamHeaders(upstream, filename, { download, provider, resolvedAt, note }) {
   const h = new Headers();
   for (const k of ['content-type', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
@@ -64,9 +67,7 @@ export function downstreamHeaders(upstream, filename, { download, provider, reso
     if (v) h.set(k, v);
   }
   if (!h.has('content-type')) h.set('content-type', 'application/octet-stream');
-  if (filename) {
-    h.set('content-disposition', `${download ? 'attachment' : 'inline'}; filename="${asciiName(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
-  }
+  if (filename) h.set('content-disposition', `${download ? 'attachment' : 'inline'}; filename="${asciiName(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
   h.set('cache-control', 'private, no-store, max-age=0');
   h.set('x-content-type-options', 'nosniff');
   h.set('x-wenxi-provider', provider);
@@ -81,7 +82,6 @@ const BLOCKED = [
   /^fe80:/i, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
   /metadata\.google\.internal$/i, /\.internal$/i, /\.local$/i,
 ];
-
 export function assertPublicUrl(raw, selfHost) {
   let u;
   try { u = new URL(raw); } catch { throw new Error('链接格式不合法'); }
@@ -93,21 +93,15 @@ export function assertPublicUrl(raw, selfHost) {
   return u;
 }
 
-const CSS = `
-*{box-sizing:border-box}body{margin:0;background:#0f1220;color:#e8ecf6;font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-main{max-width:680px;margin:0 auto;padding:28px 20px 56px}h1{font-size:21px;margin:0 0 4px;letter-spacing:.5px}
-h2{font-size:16px;margin:28px 0 8px;color:#a9b6d8}.sub{color:#9aa7c4;margin:10px 0 22px}
-p{margin:10px 0}a{color:#7fb0ff}label{display:block;margin:14px 0 5px;color:#b9c4de;font-size:13px}
-input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2c3550;background:#171c30;color:#e8ecf6;font-size:15px}
-input[type=checkbox]{width:auto;margin-right:8px}button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:10px;background:#4d7cff;color:#fff;font-size:15px;font-weight:600}
-pre{white-space:pre-wrap;word-break:break-all;background:#171c30;border:1px solid #2c3550;border-radius:10px;padding:12px;color:#9ee6b4;font-size:12px}
-.err{color:#ff9b9b}.tip{color:#8b97b6;font-size:13px}ul{padding-left:20px;color:#b9c4de}.tag{display:inline-block;padding:1px 8px;border:1px solid #2c3550;border-radius:99px;font-size:12px;color:#9aa7c4}
+const ERR_CSS = `
+:root{color-scheme:light dark;--bg:#F2F2F7;--card:#fff;--label:#000;--sec:rgba(60,60,67,.6);--sep:rgba(60,60,67,.2);--blue:#007AFF;--red:#FF3B30}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--label:#fff;--sec:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--blue:#0A84FF;--red:#FF453A}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--label);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:64px 20px}h1{font-size:28px;letter-spacing:-.6px;margin:0 0 20px}
+.list{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 10px rgba(0,0,0,.06)}
+.err{color:var(--red);font-weight:600;margin:0 0 8px}p{color:var(--sec);font-size:13px;margin:8px 0 0}a{color:var(--blue);text-decoration:none}
 `;
-
 export function page(title, inner, status = 200, extra = {}) {
-  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(title)} · 文析 Worker</title><style>${CSS}</style></head><body><main><h1>文析 · Worker <span class="tag">v${VERSION}</span></h1>${inner}</main></body></html>`;
-  return new Response(html, {
-    status,
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...extra },
-  });
+  const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>' + esc(title) + ' · 文析</title><style>' + ERR_CSS + '</style></head><body><div class="wrap"><h1>' + esc(title) + '</h1><div class="list">' + inner + '</div></div></body></html>';
+  return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 }

@@ -2,15 +2,24 @@ name = "wenxi-worker"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# 固定登录凭证（按需求预置）。正式部署前请改成自己的密码，
-# 或改用：wrangler secret put ACCESS_PASSWORD
+# 只有主界面（管理）需要这个密码；/d、/api/parse、/api/fs 只读、/health 一律不需要。
+# 建议部署后用 `wrangler secret put ACCESS_PASSWORD` 覆盖。
 [vars]
 ACCESS_PASSWORD = "liyikui917"
-DEFAULT_MODE = "proxy"      # proxy = Worker 流式返回刚解析的文件；redirect = 302 到真实直链
+DEFAULT_MODE = "proxy"
 DEFAULT_PROVIDER = "auto"
+# 文件写操作（上传/删除/重命名/新建）是否沿用主界面登录态。
+# 这不是第二套密码，只是主界面登录后自动带上的会话；设为 "0" 可完全开放。
+REQUIRE_SESSION_FOR_WRITES = "1"
 
-# 可选：对接自建 wenxi / Gopeed 解析后端，用来处理需要登录态的网盘。
-# 建议用 `wrangler secret put GOPEED_BRIDGE_URL` 写入，不要明文提交。
-# GOPEED_BRIDGE_URL = "https://bridge.example.com/parse"
-# BRIDGE_KEY       = "..."
-# COOKIE_SECRET    = "..."   # 用于签发登录 Cookie，不写在这里
+# D1：存储网盘登录信息、管理端会话、收藏与直链记录。
+# 部署前执行：npx wrangler d1 create wenxi-worker
+# 再把返回的 database_id 填到下面（占位 UUID 仅用于本地 wrangler dev）。
+[[d1_databases]]
+binding = "DB"
+database_name = "wenxi-worker"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# 可选：自建 wenxi / Gopeed 解析与文件管理后端，用 secret 写入，不要明文提交。
+# GOPEED_BRIDGE_URL = "https://bridge.example.com"

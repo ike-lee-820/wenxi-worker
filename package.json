@@ -1,16 +1,19 @@
 {
   "name": "wenxi-worker",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Workers 实时网盘分享解析 / 永久直链代理（架构灵感来自 z7786/wenxi）",
+  "description": "Cloudflare Workers + D1 实时网盘解析永久直链与云盘文件管理（架构灵感来自 z7786/wenxi）",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "check": "node --check src/index.js && node --check src/auth.js && node --check src/util.js && node --check src/registry.js && node --check src/providers/types.js && node --check src/providers/direct.js && node --check src/providers/github.js && node --check src/providers/lanzou.js && node --check src/providers/bridge.js",
+    "check": "for f in src/*.js src/providers/*.js; do node --check \"$f\" || exit 1; done",
+    "d1:create": "wrangler d1 create wenxi-worker",
+    "d1:migrate": "wrangler d1 migrations apply wenxi-worker --remote",
+    "d1:migrate:local": "wrangler d1 migrations apply wenxi-worker --local",
     "secret:password": "wrangler secret put ACCESS_PASSWORD",
-    "secret:cookie": "wrangler secret put COOKIE_SECRET",
-    "secret:bridge": "wrangler secret put GOPEED_BRIDGE_URL"
+    "secret:bridge": "wrangler secret put GOPEED_BRIDGE_URL",
+    "secret:bridgekey": "wrangler secret put BRIDGE_KEY"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
