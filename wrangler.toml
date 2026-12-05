@@ -1,0 +1,16 @@
+name = "wenxi-worker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 固定登录凭证（按需求预置）。正式部署前请改成自己的密码，
+# 或改用：wrangler secret put ACCESS_PASSWORD
+[vars]
+ACCESS_PASSWORD = "liyikui917"
+DEFAULT_MODE = "proxy"      # proxy = Worker 流式返回刚解析的文件；redirect = 302 到真实直链
+DEFAULT_PROVIDER = "auto"
+
+# 可选：对接自建 wenxi / Gopeed 解析后端，用来处理需要登录态的网盘。
+# 建议用 `wrangler secret put GOPEED_BRIDGE_URL` 写入，不要明文提交。
+# GOPEED_BRIDGE_URL = "https://bridge.example.com/parse"
+# BRIDGE_KEY       = "..."
+# COOKIE_SECRET    = "..."   # 用于签发登录 Cookie，不写在这里

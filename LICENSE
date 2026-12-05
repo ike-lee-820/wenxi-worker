@@ -1,0 +1,26 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Copyright (C) 2026 wenxi-worker contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/agpl-3.0.txt>.
+
+--------------------------------------------------------------------------
+Project inspiration: https://github.com/z7786/wenxi (AGPL-3.0)
+
+This is an independent Cloudflare Workers implementation. No source code from
+wenxi (Flutter / Dart / Go) is copied: Workers cannot run its Go/Gopeed core,
+so the resolvers here are rewritten in JavaScript and the heavy providers are
+designed to delegate to a self-hosted wenxi / Gopeed bridge.
+
+Neither this project nor wenxi is an official client of any cloud-drive
+service. All trademarks belong to their respective owners.

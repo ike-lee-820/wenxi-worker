@@ -1,0 +1,19 @@
+# 绝不提交任何凭证
+.dev.vars
+.env
+.env.*
+*.token
+*_token.txt
+secrets.json
+
+# Wrangler / 本地状态
+.wrangler/
+.dev.vars.*
+dist/
+node_modules/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,19 @@
+{
+  "name": "wenxi-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Workers 实时网盘分享解析 / 永久直链代理（架构灵感来自 z7786/wenxi）",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/index.js && node --check src/auth.js && node --check src/util.js && node --check src/registry.js && node --check src/providers/types.js && node --check src/providers/direct.js && node --check src/providers/github.js && node --check src/providers/lanzou.js && node --check src/providers/bridge.js",
+    "secret:password": "wrangler secret put ACCESS_PASSWORD",
+    "secret:cookie": "wrangler secret put COOKIE_SECRET",
+    "secret:bridge": "wrangler secret put GOPEED_BRIDGE_URL"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "license": "AGPL-3.0-or-later"
+}
